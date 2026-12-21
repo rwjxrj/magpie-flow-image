@@ -27,7 +27,7 @@
 
 ## 核心特性
 
-- **原生兼容 OpenAI Images API**：注册 `flow-image/nano-banana-3`、`flow-image/nano-banana-2.1`、`flow-image/nano-banana-2-lite`（声明 `output: ["image"]`），标准返回 `b64_json`（支持 `response_format: "url"` 与 `output_dir` 落盘）。
+- **原生兼容 OpenAI Images API**：注册 `flow-image/nano-banana-3`、`flow-image/nano-banana-2.1`、`flow-image/nano-banana-2-lite`（声明 `output: ["image"]`），标准返回 `b64_json`（支持 `response_format: "url"`；落盘目录仅由插件选项 `saveDir` 决定，请求体里的 `output_dir` 会被忽略）。
 - **随 Flow 更新自动发现最新选项**：`provider.models()` 实时读取网页端当前可用模型、14 种画幅比例、生成分辨率（`1k`/`2k`）与思考深度（`Low`/`Medium`/`High`）。
 - **无感静默生命周期管理**：
   - 仅首次 Google 登录时打开可见浏览器窗口，登录保存后自动收起；

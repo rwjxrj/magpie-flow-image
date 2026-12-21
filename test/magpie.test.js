@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -104,8 +104,9 @@ test("parseImageRequest handles JSON and multipart/form-data with reference imag
   );
 });
 
-test("handleImageFetch returns OpenAI Images JSON and optionally saves files", async () => {
+test("handleImageFetch returns OpenAI Images JSON and saves files only to the configured saveDir", async () => {
   const tempDir = mkdtempSync(join(tmpdir(), "magpie-flow-test-"));
+  const ignoredDir = join(tempDir, "from-request");
   try {
     let seenParams;
     const res = await handleImageFetch(
@@ -121,11 +122,12 @@ test("handleImageFetch returns OpenAI Images JSON and optionally saves files", a
           resolution: "2k",
           thinking_level: "High",
           download_quality: "original",
-          output_dir: tempDir,
+          output_dir: ignoredDir,
         }),
       },
       {
         modelCatalog: { "nano-banana-3": { options: { flowModel: "🍌 Nano Banana 3" } } },
+        saveDir: tempDir,
         generate: async (params) => {
           seenParams = params;
           return { images: [{ bytes: TINY_PNG, mimeType: "image/png" }], credits: 0 };
@@ -138,10 +140,28 @@ test("handleImageFetch returns OpenAI Images JSON and optionally saves files", a
     assert.equal(body.data[0].b64_json, TINY_PNG.toString("base64"));
     assert.equal(body.data[0].media_type, "image/png");
     assert.ok(body.data[0].file_path.startsWith(tempDir));
+    assert.equal(body.data[0].file_path.includes("from-request"), false);
+    assert.equal(existsSync(ignoredDir), false);
     assert.equal(sniffImageMime(readFileSync(body.data[0].file_path)), "image/png");
     assert.equal(seenParams.model, "🍌 Nano Banana 3");
     assert.equal(seenParams.resolution, "2k");
     assert.equal(seenParams.thinkingLevel, "High");
+
+    // Without a plugin saveDir, a request's output_dir must not write anything.
+    const noSave = await handleImageFetch(
+      "generations",
+      "flow://local/images/generations",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: "no save", output_dir: ignoredDir }),
+      },
+      { generate: async () => ({ images: [{ bytes: TINY_PNG, mimeType: "image/png" }], credits: 0 }) },
+    );
+    const noSaveBody = await noSave.json();
+    assert.equal(noSave.status, 200);
+    assert.equal(noSaveBody.data[0].file_path, undefined);
+    assert.equal(existsSync(ignoredDir), false);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
