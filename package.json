@@ -1,6 +1,6 @@
 {
   "name": "magpie-flow-image",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Google Flow image generation provider plugin for Magpie (Nano Banana 3 / 2.1 / 2 Lite, 14 aspect ratios, 1k/2k resolution, Thinking level, reference image edits, live credit balance)",
   "type": "module",
   "main": "./opencode.mjs",
